@@ -1,0 +1,8 @@
+{
+	"appId": "es.cfie.pdfeditor",
+	"appName": "Editor PDF",
+	"webDir": "www",
+	"android": {
+		"allowMixedContent": false
+	}
+}
