@@ -1,4 +1,6 @@
-node_modules
-android/build
-android/app/build
-android/.gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
