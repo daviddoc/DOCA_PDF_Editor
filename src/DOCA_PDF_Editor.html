@@ -2234,7 +2234,7 @@ async function loadSpans(i) {
           || fresh.find(f => f.bbox[0] <= cx && cx <= f.bbox[2] && f.bbox[1] <= cy && cy <= f.bbox[3]);
         if (!target) return;
       }
-      startEdit(i, target);
+      startEdit(i, target, e);
     });
     layer.appendChild(d);
   }
@@ -2383,7 +2383,8 @@ function lineBox(size, asc, desc) {
   return size * ((1.2 - content) / 2 + asc);
 }
 
-async function startEdit(pi, sp) {
+async function startEdit(pi, sp, ev) {
+  const vw0 = $("#viewer"), sl0 = vw0 ? vw0.scrollLeft : 0, st0 = vw0 ? vw0.scrollTop : 0;
   closeEditor(true);
   await ensureFonts();
   const el = pageEl(pi);
@@ -2411,8 +2412,11 @@ async function startEdit(pi, sp) {
   if (typeof edAttach === "function") edAttach();
   fontOptions($("#edFont"), sp.family);
   syncBar();
-  focusEnd(box);
+  focusAt(box, ev, sp, el, z);
+  keepView(vw0, sl0, st0);
   await previewFont();
+  if (box.__tapF != null && S.ed && S.ed.box === box && box.textContent === box.__tapText) caretByFrac(box, box.__tapF);
+  keepView(vw0, sl0, st0);
 }
 
 async function startAdd(pi, x, y) {
@@ -2446,6 +2450,38 @@ function placeBox() {
   else box.style.left = ed.ox * z - 1 + "px";
   box.style.minWidth = Math.max(8, (tb[2] - (ed.style.align === "left" ? ed.ox : tb[0])) * z + 2) + "px";
   placeBar();
+}
+
+/* Cursor justo donde se ha tocado (proporcional al ancho de la línea) y sin mover la vista */
+function caretByFrac(box, f) {
+  const node = box.firstChild;
+  if (!node || node.nodeType !== 3 || !node.nodeValue.length) return false;
+  const br = box.getBoundingClientRect(), tx = br.left + f * br.width, L = node.nodeValue.length, r = document.createRange();
+  let best = L, bd = 1e12;
+  for (let i = 0; i <= L; i++) {
+    let left;
+    if (i < L) { r.setStart(node, i); r.setEnd(node, i + 1); left = r.getBoundingClientRect().left; }
+    else { r.setStart(node, L - 1); r.setEnd(node, L); left = r.getBoundingClientRect().right; }
+    const d = Math.abs(left - tx); if (d < bd) { bd = d; best = i; }
+  }
+  const c = document.createRange(); c.setStart(node, best); c.collapse(true);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(c);
+  return true;
+}
+function focusAt(box, ev, sp, pageEl_, z) {
+  try { box.focus({ preventScroll: true }); } catch (e) { box.focus(); }
+  if (ev && typeof ev.clientX === "number" && sp && pageEl_) {
+    const pr = pageEl_.getBoundingClientRect(), [x0, , x1] = sp.bbox;
+    const f = Math.max(0, Math.min(1, (ev.clientX - (pr.left + x0 * z)) / Math.max(1, (x1 - x0) * z)));
+    box.__tapF = f; box.__tapText = box.textContent;
+    if (caretByFrac(box, f)) return;
+  }
+  focusEnd(box);
+}
+function keepView(v, sl, st) {
+  if (!v) return;
+  const put = () => { if (v.scrollLeft !== sl) v.scrollLeft = sl; };
+  put(); requestAnimationFrame(put); setTimeout(put, 120); setTimeout(put, 450);
 }
 
 function focusEnd(box) {
@@ -3593,7 +3629,7 @@ function mvPress(e, el, pg) {
     ready.then((hit) => {
       if (!S.doc) return;
       if (additive && hit) mvSelect(pg, mvLine(pg, hit), true);
-      else if (hit) { mvClear(); startEdit(pg, hit); }
+      else if (hit) { mvClear(); startEdit(pg, hit, ev); }
       else {
         mvClear();
         // no editable line here: a stamp or a watermark, or a picture, is selected to be deleted
@@ -5955,6 +5991,7 @@ if (location.hash === "#pro") window.addEventListener("load", () => setTimeout(a
     busy = false;
   }
   new ResizeObserver(fit).observe(tb);
+  addEventListener('resize', () => { fit(); setTimeout(fit, 250); }); addEventListener('orientationchange', () => setTimeout(fit, 300));
   new MutationObserver(() => requestAnimationFrame(fit)).observe(tb, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "disabled"] });
   document.addEventListener("DOMContentLoaded", fit);
   window.addEventListener("load", fit);
@@ -8740,10 +8777,6 @@ document.body.classList.add("u10");
     if (!BOTTOM.matches) for (const k of ["mtext", "note", "highlight", "add"]) steps.push(() => T(k)?.classList.add("u-ovf"));
     steps.push(() => tb.classList.add("u-s2"));
     for (const s of steps) { if (!over()) break; s(); }
-    if (BOTTOM.matches) {
-      const overT = () => { sepFix(); const r = tools.getBoundingClientRect(); return tools.scrollWidth > tools.clientWidth + 1 || r.right > innerWidth - 4 || r.left < 4; };
-      for (const k of ["zone", "image", "erase", "edit", "shape", "eraser", "mtext", "note", "add", "highlight"]) { if (!overT()) break; T(k)?.classList.add("u-ovf"); }
-    }
     const sepNeeded = [...tools.querySelectorAll(".tool")].some((b) => ["edit", "erase", "image", "zone"].includes(b.dataset.tool) && !b.classList.contains("u-ovf"));
     tools.querySelector(".u-sep").hidden = !sepNeeded;
     placeOpts();
@@ -9447,6 +9480,15 @@ body.tool-shape .page .layer { cursor: crosshair; touch-action: none; }
 #toolbar .x-more i, #uOpts .x-more i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--c, #1d4ed8); box-shadow: 0 0 0 2px var(--panel); }
 #uOpts .x-more:hover { transform: scale(1.1); }
 @media (max-width: 760px), (pointer: coarse) and (max-width: 1180px) { #toolbar .group.tools .x-more, #uOpts .x-more { width: 28px; height: 28px; } }
+
+/* v17: con el dedo, arrastrar una forma no desplaza la página */
+.sh-ov { touch-action: none; }
+.sh-ov [data-g] { pointer-events: all; }
+/* v17: barra inferior de herramientas con desplazamiento lateral y margen */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1180px) {
+  #toolbar .group.tools { overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; padding-left: 8px !important; padding-right: 8px !important; scroll-padding-inline: 8px; }
+  #toolbar .group.tools::-webkit-scrollbar { display: none; }
+}
 </style>
 <script>/* shapes core — geometría pura de las formas (sin DOM): ruta, flujo PDF, SVG, prueba de impacto */
 (function (root) {
@@ -9963,6 +10005,7 @@ body.tool-shape .page .layer { cursor: crosshair; touch-action: none; }
   const HANDLES = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
   function redraw() {
     document.querySelectorAll(".sh-ov").forEach((e) => e.remove());
+    if (!DRAG) ghosts();
     const live = DRAG && DRAG.draft, P = live || (SEL && SEL.p), page = DRAG ? DRAG.page : SEL && SEL.page;
     updateBar();
     if (!S.doc || !P || page == null) return;
@@ -9973,7 +10016,7 @@ body.tool-shape .page .layer { cursor: crosshair; touch-action: none; }
     let s = (DRAG || !SEL || SEL.real !== true) ? G.svg(B, P) : "";
     if (SEL && !(DRAG && DRAG.creating)) {
       // zona para arrastrar la forma
-      for (const it of B.items) s += `<path data-h="body" d="${pathOf(it)}" fill="${it.fill || (it.closed ? "transparent" : "none")}" fill-opacity="0.001" stroke="transparent" stroke-width="${Math.max(it.w || 0, 14 * px)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      for (const it of B.items) s += `<path data-h="body" d="${pathOf(it)}" fill="${it.fill || (it.closed ? "transparent" : "none")}" fill-opacity="0.001" stroke="transparent" stroke-width="${Math.max(it.w || 0, (coarse() ? 26 : 14) * px)}" stroke-linejoin="round" stroke-linecap="round"/>`;
       const a = "#c8382f", sw = 1.4 * px, hs = (coarse() ? 15 : 10) * px;
       if (G.isLine(P.k)) {
         s += `<path class="sh-fr" d="M${P.x1} ${P.y1}L${P.x2} ${P.y2}" stroke-width="${sw}" stroke-dasharray="${4 * px} ${3 * px}"/>`;
@@ -9989,6 +10032,24 @@ body.tool-shape .page .layer { cursor: crosshair; touch-action: none; }
       }
     }
     svg.innerHTML = s; layer.append(svg);
+  }
+  /* con el dedo: zonas invisibles sobre cada forma para poder arrastrarla sin que se desplace la página */
+  function ghosts() {
+    if (!S.doc || !active() || !coarse()) return;
+    const px = 1 / S.zoom;
+    for (const k of Object.keys(LIST)) {
+      const page = +k, layer = layerOf(page), pg = S.doc.pages[page]; if (!layer || !pg) continue;
+      let s = "";
+      for (const f of LIST[k]) {
+        if (SEL && SEL.page === page && SEL.id === f.id) continue;
+        let B; try { B = builtOf(f); } catch (e) { continue; }
+        for (const it of B.items) s += `<path data-g="1" d="${pathOf(it)}" fill="${it.fill ? "transparent" : "none"}" fill-opacity="0.001" stroke="transparent" stroke-width="${Math.max(it.w || 0, 26 * px)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+      if (!s) continue;
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "sh-ov sh-gh"); svg.setAttribute("viewBox", `0 0 ${pg.w} ${pg.h}`); svg.setAttribute("preserveAspectRatio", "none");
+      svg.innerHTML = s; layer.append(svg);
+    }
   }
   const pathOf = (it) => it.cmds.map((o) => o[0] === "Z" ? "Z" : o[0] + o.slice(1).map(G.num).join(" ")).join(" ");
 
