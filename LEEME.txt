@@ -1,7 +1,0 @@
-Editor PDF - proyecto APK (Capacitor)
-1. Sube esta carpeta (sin node_modules) a un repositorio de GitHub.
-2. Pestaña Actions > "Compilar APK" > Run workflow.
-3. Descarga el artefacto editor-pdf-apk (app-debug.apk) e instalalo en el movil
-   (permitir "instalar apps desconocidas").
-Guardar: abre el menu Compartir de Android (Guardar en Drive/Archivos, etc.).
-Abrir: boton Abrir de la app (selector de archivos).

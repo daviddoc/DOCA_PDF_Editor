@@ -1,0 +1,49 @@
+<script>/* Puente de la extensión (página aislada): almacenamiento, abrir el PDF recibido, guardar e imprimir a través de la página de la extensión */
+(function () {
+  var seed = {};
+  try { seed = JSON.parse(decodeURIComponent((location.search.match(/[?&]ls=([^&]*)/) || [, "{}"])[1])) || {}; } catch (e) {}
+  function mkStore(persist) {
+    var d = Object.assign({}, persist ? seed : {});
+    var s = {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+      setItem: function (k, v) { v = String(v); d[k] = v; if (persist && v.length < 200000) parent.postMessage({ pdfe: "ls", key: k, value: v }, "*"); },
+      removeItem: function (k) { delete d[k]; if (persist) parent.postMessage({ pdfe: "ls", key: k, value: null }, "*"); },
+      clear: function () { Object.keys(d).forEach(function (k) { s.removeItem(k); }); },
+      key: function (i) { return Object.keys(d)[i] || null; }
+    };
+    Object.defineProperty(s, "length", { get: function () { return Object.keys(d).length; } });
+    return s;
+  }
+  var LSs = mkStore(true), SSs = mkStore(false);
+  try { Object.defineProperty(window, "localStorage", { get: function () { return LSs; }, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(window, "sessionStorage", { get: function () { return SSs; }, configurable: true }); } catch (e) {}
+  /* IndexedDB no existe en la página aislada: que falle limpiamente (recientes no se usan aquí) */
+  var noIDB = function () { var r = { error: new Error("IndexedDB no disponible") }; setTimeout(function () { try { r.onerror && r.onerror({ target: r }); } catch (e) {} }, 0); return r; };
+  try { Object.defineProperty(window, "indexedDB", { value: { open: noIDB, deleteDatabase: noIDB, databases: function () { return Promise.resolve([]); } }, configurable: true }); } catch (e) {}
+  delete window.showSaveFilePicker; delete window.showOpenFilePicker;
+
+  var orig = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    var a = this;
+    if (a.download && /^blob:/.test(a.href)) {
+      fetch(a.href).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+        parent.postMessage({ pdfe: "save", name: a.download, bytes: buf }, "*", [buf]);
+      });
+      return;
+    }
+    return orig.apply(a, arguments);
+  };
+  window.__PRINT_HOOK = function (bytes) { var b = bytes.slice ? bytes.slice().buffer : bytes; parent.postMessage({ pdfe: "print", bytes: b }, "*", [b]); };
+
+  window.addEventListener("message", function (e) {
+    var m = e.data; if (e.source !== parent || !m || m.pdfe !== "open") return;
+    var inp = document.getElementById("fileInput"); if (!inp) return;
+    var f = new File([m.bytes], m.name, { type: "application/pdf" });
+    var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  var t = setInterval(function () {
+    if (document.body && document.body.classList.contains("engine-ready")) { clearInterval(t); parent.postMessage({ pdfe: "ready" }, "*"); }
+  }, 150);
+})();
+</script>

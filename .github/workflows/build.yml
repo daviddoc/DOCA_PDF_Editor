@@ -1,0 +1,97 @@
+name: Compilar y publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: build
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build.py
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist }
+
+  apk:
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cp -r dist/apk/www www
+      - run: npm install --no-audit --no-fund
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DOCA_PDF_Editor.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: DOCA_PDF_Editor.apk }
+
+  exe:
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install -g @neutralinojs/neu
+      - run: cd dist/exe && neu update && neu build --embed-resources --release
+      - run: |
+          mkdir out
+          cp dist/exe/dist/EditorPDF/EditorPDF-win_x64.exe out/DOCA_PDF_Editor_Windows.exe
+          cp dist/exe/dist/EditorPDF/EditorPDF-linux_x64 out/DOCA_PDF_Editor_Linux_x64
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: out }
+
+  extension:
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - run: cd dist/ext && zip -qr ../../DOCA_PDF_Editor_extension.zip pdf-editor-ext
+      - uses: actions/upload-artifact@v4
+        with: { name: extension, path: DOCA_PDF_Editor_extension.zip }
+
+  pages:
+    needs: web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist/pwa }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: [apk, exe, extension]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest --title "Última versión" --latest \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA::7}. APK (Android), exe (Windows), binario Linux y extensión del navegador." \
+            files/apk/* files/exe/* files/extension/*

@@ -1,0 +1,48 @@
+<script src="js/neutralino.js"></script><script>/* Puente Windows (Neutralino): guardar con diálogo del sistema y abrir PDF recibido como argumento ("Abrir con…") */
+(function () {
+  if (typeof NL_PORT === "undefined" || typeof Neutralino === "undefined") return;
+  try { Neutralino.init(); } catch (e) {}
+  delete window.showSaveFilePicker; delete window.showOpenFilePicker;
+  var lastDir = "";
+  var say = function (m, err) { try { if (typeof toast === "function") toast(m, !!err); else alert(m); } catch (e) {} };
+  var orig = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    var a = this;
+    if (a.download && /^blob:/.test(a.href)) {
+      var name = a.download.replace(/[\\\/:*?"<>|]/g, "_"), ext = (name.split(".").pop() || "").toLowerCase();
+      fetch(a.href).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+        var opts = { defaultPath: (lastDir ? lastDir + "\\" : "") + name };
+        if (ext && ext.length < 6) opts.filters = [{ name: ext.toUpperCase(), extensions: [ext] }, { name: "Todos", extensions: ["*"] }];
+        return Neutralino.os.showSaveDialog("Guardar", opts).then(function (path) {
+          if (!path) return;
+          lastDir = path.replace(/[\\\/][^\\\/]*$/, "");
+          return Neutralino.filesystem.writeBinaryFile(path, buf).then(function () { say("Guardado: " + path); });
+        });
+      }).catch(function (e) { say("No se pudo guardar: " + (e && (e.message || e.code) || e), true); });
+      return;
+    }
+    return orig.apply(a, arguments);
+  };
+  function openArg() {
+    var args = (typeof NL_ARGS !== "undefined" ? NL_ARGS : []).slice(1).filter(function (x) { return /\.pdf$/i.test(x); });
+    if (!args.length) return;
+    var path = args[0].replace(/^"|"$/g, "");
+    var t = setInterval(function () {
+      var inp = document.getElementById("fileInput");
+      if (!document.body.classList.contains("engine-ready") || !inp) return;
+      clearInterval(t);
+      Neutralino.filesystem.readBinaryFile(path).then(function (buf) {
+        lastDir = path.replace(/[\\\/][^\\\/]*$/, "");
+        var f = new File([buf], path.split(/[\\\/]/).pop(), { type: "application/pdf" });
+        var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      }).catch(function (e) { say("No se pudo abrir: " + (e && (e.message || e.code) || e), true); });
+    }, 200);
+  }
+  Neutralino.events.on("ready", openArg);
+  Neutralino.events.on("windowClose", function () {
+    if (typeof S !== "undefined" && S.dirty && !confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
+    Neutralino.app.exit();
+  });
+})();
+</script>

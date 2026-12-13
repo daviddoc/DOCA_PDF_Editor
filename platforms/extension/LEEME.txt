@@ -1,0 +1,14 @@
+EDITOR PDF — extensión para Chrome / Vivaldi / Edge
+====================================================
+Abre los PDF (enlaces que acaban en .pdf, PDF sin extensión y PDF locales) en el editor en lugar del visor del navegador.
+
+INSTALAR (sin tienda)
+1. Descomprime este zip y deja la carpeta «pdf-editor-ext» donde no la vayas a borrar.
+2. Chrome: chrome://extensions   ·   Vivaldi: vivaldi://extensions   ·   Edge: edge://extensions
+3. Activa «Modo de desarrollador» → «Cargar descomprimida» → elige la carpeta pdf-editor-ext.
+4. Para PDF de tu disco (file://): en los detalles de la extensión activa «Permitir acceso a URL de archivos».
+
+USO
+- Icono de la extensión: interruptor «Abrir los PDF con el editor» y botón «Abrir esta pestaña en el visor del navegador».
+- Guardar descarga el PDF editado; Imprimir (Ctrl+P) lo imprime con el visor del navegador sin volver a abrirse en el editor.
+- Los PDF incrustados en una página (iframe) y los temporales de impresión no se redirigen.

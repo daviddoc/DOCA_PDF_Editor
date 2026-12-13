@@ -1,33 +1,30 @@
-# DOCA MarkDocs para Android
+# DOCA PDF Editor
 
-Editor y visor de Markdown (con la Agenda y Procesos) para Android.
-La app web va dentro (`app/src/main/assets/index.html`); la parte de Android solo añade el acceso a los archivos.
+Editor de PDF de un solo archivo (MuPDF en WebAssembly): editar texto, anotar, dibujar a mano alzada y con formas, organizar páginas, OCR…
+Basado en [PierrickLozach/pdf-editor](https://github.com/PierrickLozach/pdf-editor) (AGPL-3.0).
 
-## Cómo se trabaja
+## Estructura
 
-- **Abrir con** desde MiXplorer o Gestor de Archivos Plus: DOCA MarkDocs edita ese archivo y guarda en él.
-  Al volver al gestor (o al pulsar «atrás» hasta salir), el gestor sube los cambios a OneDrive.
-- **Abrir archivo…** (menú de la bóveda o barra lateral): selector del sistema, por ejemplo OneDrive.
-  Si el proveedor lo permite, la app conserva el permiso y el archivo sigue disponible al volver a abrirla.
-- Los archivos abiertos se ven en la lista del explorador. Un archivo que vuelve a llegar con el mismo nombre
-  sustituye al anterior (MiXplorer entrega una copia temporal cada vez). «Quitar de la lista» no borra el original.
-- La configuración, los plugins (Agenda, Procesos, Contador, Exportar) y las notas nuevas se guardan en la propia app.
-- Exportar (PDF, Word…) pregunta dónde guardar con el selector del sistema.
+- `src/DOCA_PDF_Editor.html` — **la app** (fuente única). Para actualizarla, sustituye este archivo y haz commit en `main`.
+- `platforms/` — lo específico de cada plataforma (puentes de guardado/apertura, iconos, manifiestos).
+- `tools/build.py` — genera las variantes (`dist/`) a partir de la app.
+- `android/` — proyecto Capacitor (APK).
 
-## Construir
+## Qué se compila (Actions → «Compilar y publicar»)
 
-Cada cambio en `main` lanza **Actions → APK**: construye `DOCA_MarkDocs.apk` y la publica en **Releases → última**.
-También se puede lanzar a mano: Actions → APK → Run workflow.
+Cada cambio en `main` (o lanzándolo a mano) publica en **Releases → «Última versión»**:
 
-La APK se firma siempre con `app/markdocs.keystore` para que cada versión se instale encima de la anterior
-sin perder la configuración. Mantén este repositorio **privado**: con esa llave cualquiera podría firmar
-una app que se instalara encima de la tuya.
+| Archivo | Para |
+|---|---|
+| `DOCA_PDF_Editor.apk` | Android |
+| `DOCA_PDF_Editor_Windows.exe` | Windows (portable) |
+| `DOCA_PDF_Editor_Linux_x64` | Linux (necesita WebKitGTK) |
+| `DOCA_PDF_Editor_extension.zip` | Chrome / Vivaldi / Edge (descomprimir y «Cargar descomprimida») |
 
-## Actualizar la app web
+Además se publica una **app instalable (PWA)** en GitHub Pages: `https://daviddoc.github.io/DOCA_PDF_Editor/`.
+Ábrela en Chrome/Vivaldi/Edge y elige «Instalar». No necesita librerías del sistema y puede registrarse para abrir PDF.
+(Primera vez: Settings → Pages → Source: **GitHub Actions**.)
 
-Sustituye `app/src/main/assets/index.html` por el `DOCA_MarkDocs.html` nuevo (con ese nombre: `index.html`).
+## Licencia
 
-## Ver errores
-
-Con el móvil conectado al ordenador por USB (depuración USB activada), abre `chrome://inspect` en Chrome o Vivaldi:
-aparece el WebView de DOCA MarkDocs con su consola.
+GNU AGPL-3.0 (código del editor y MuPDF, © Artifex Software).
