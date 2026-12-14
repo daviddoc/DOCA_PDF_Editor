@@ -1,4 +1,4 @@
-/* Editor PDF — redirige las pestañas de PDF al editor. Solo pestañas principales http(s)/file: los iframes y los blob: (p. ej. la impresión) no se tocan. */
+/* DOCA PDF Editor — redirige las pestañas de PDF al editor. Solo pestañas principales http(s)/file: los iframes y los blob: (p. ej. la impresión) no se tocan. */
 const RULE_ID = 1;
 async function enabled() { const { enabled = true } = await chrome.storage.local.get("enabled"); return enabled; }
 async function applyRules() {

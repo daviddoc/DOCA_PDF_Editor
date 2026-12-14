@@ -1,6 +1,6 @@
 {
   "name": "DOCA PDF Editor",
-  "short_name": "Editor PDF",
+  "short_name": "DOCA PDF",
   "description": "Editar, anotar, dibujar formas y organizar PDF sin salir del navegador",
   "start_url": "./",
   "scope": "./",
