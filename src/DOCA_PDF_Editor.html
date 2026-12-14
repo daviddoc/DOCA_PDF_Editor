@@ -10496,6 +10496,17 @@ body.u10 #toolbar #btnSidebar .dt-badge { display: block !important; }
       w.postMessage({ id, op, args });
     });
   }
+  /* fuentes: lo que se añade en una pestaña se registra en los motores de todas */
+  const fontLog = [], origCall = window.call;
+  window.call = function (op, ...args) {
+    const me = engineWorker, p = origCall.call(this, op, ...args);
+    if (op !== "addFontFiles") return p;
+    return p.then((r) => {
+      fontLog.push(args);
+      for (const tb of tabs) if (tb.worker !== me) callOn(tb.worker, op, ...args).catch((e) => console.warn("fuentes", e));
+      return r;
+    });
+  };
   const freeSlot = () => { let i = 1; while (slots.has(i)) i++; slots.add(i); return i; };
 
   /* ---- estado de la pestaña activa ---- */
@@ -10522,6 +10533,8 @@ body.u10 #toolbar #btnSidebar .dt-badge { display: block !important; }
     let w;
     try { w = await spawn(slot); } catch (e) { slots.delete(slot); throw e; }
     slotOf.set(w, slot);
+    // las fuentes añadidas desde «Fuentes de este ordenador» también valen para el motor nuevo
+    for (const a of fontLog) { try { await callOn(w, "addFontFiles", ...a); } catch (e) { console.warn("fuentes", e); } }
     const prev = engineWorker;
     engineWorker = w;
     return { rollback() { engineWorker = prev; try { w.terminate(); } catch (e) {} slots.delete(slot); } };
