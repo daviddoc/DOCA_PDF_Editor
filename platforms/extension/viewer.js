@@ -11,7 +11,7 @@
   let name = "documento.pdf", bytes = null;
   try { name = decodeURIComponent(q.split(/[?#]/)[0].split("/").pop()) || name; } catch (e) {}
   if (!/\.pdf$/i.test(name)) name += ".pdf";
-  document.title = name + " — DOCA PDF Editor";
+  document.title = name + " — DOCPDF";
 
   const fetchP = (async () => {
     if (!q) throw new Error("Falta la dirección del PDF.");
@@ -21,7 +21,7 @@
   })().then((b) => { bytes = b; }, (e) => {
     const local = q.startsWith("file:");
     say(local
-      ? "No se puede leer el archivo local.<br>Activa <b>«Permitir acceso a URL de archivos»</b> en chrome://extensions → DOCA PDF Editor → Detalles, y recarga."
+      ? "No se puede leer el archivo local.<br>Activa <b>«Permitir acceso a URL de archivos»</b> en chrome://extensions → DOCPDF → Detalles, y recarga."
       : "No se ha podido descargar el PDF.<br>" + String(e.message || e) + '<br><a href="' + q.replace(/"/g, "") + '">Abrirlo en el visor del navegador</a>');
   });
 

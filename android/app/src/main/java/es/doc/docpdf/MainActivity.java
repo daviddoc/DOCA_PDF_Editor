@@ -1,4 +1,4 @@
-package es.cfie.pdfeditor;
+package es.doc.docpdf;
 
 import com.getcapacitor.BridgeActivity;
 

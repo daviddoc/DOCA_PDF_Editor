@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
-  "applicationId": "es.cfie.pdfeditor",
+  "applicationId": "es.doc.docpdf",
   "version": "1.2.0",
   "defaultMode": "window",
   "port": 0,
@@ -25,7 +25,7 @@
   "globalVariables": {},
   "modes": {
     "window": {
-      "title": "DOCA PDF Editor",
+      "title": "DOCPDF",
       "width": 1280,
       "height": 820,
       "minWidth": 420,
@@ -66,15 +66,15 @@
     }
   },
   "cli": {
-    "binaryName": "EditorPDF",
+    "binaryName": "DOCPDF",
     "resourcesPath": "/resources/",
     "extensionsPath": "/extensions/",
     "clientLibrary": "/resources/js/neutralino.js",
     "binaryVersion": "nightly",
     "clientVersion": "nightly"
   },
-  "applicationName": "DOCA PDF Editor",
-  "description": "DOCA PDF Editor",
+  "applicationName": "DOCPDF",
+  "description": "DOCPDF",
   "author": "DOCA",
   "copyright": "DOCA",
   "applicationIcon": "resources/icons/appIcon.png"

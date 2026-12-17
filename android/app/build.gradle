@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "es.cfie.pdfeditor"
+    namespace "es.doc.docpdf"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "es.cfie.pdfeditor"
+        applicationId "es.doc.docpdf"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2

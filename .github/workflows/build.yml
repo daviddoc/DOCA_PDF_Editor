@@ -34,9 +34,9 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DOCA_PDF_Editor.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DOCPDF.apk
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: DOCA_PDF_Editor.apk }
+        with: { name: apk, path: DOCPDF.apk }
 
   exe:
     needs: web
@@ -50,8 +50,8 @@ jobs:
       - run: cd dist/exe && neu update && neu build --embed-resources --release
       - run: |
           mkdir out
-          cp dist/exe/dist/EditorPDF/EditorPDF-win_x64.exe out/DOCA_PDF_Editor_Windows.exe
-          cp dist/exe/dist/EditorPDF/EditorPDF-linux_x64 out/DOCA_PDF_Editor_Linux_x64
+          cp dist/exe/dist/DOCPDF/DOCPDF-win_x64.exe out/DOCPDF_Windows.exe
+          cp dist/exe/dist/DOCPDF/DOCPDF-linux_x64 out/DOCPDF_Linux_x64
       - uses: actions/upload-artifact@v4
         with: { name: exe, path: out }
 
@@ -61,9 +61,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
-      - run: cd dist/ext && zip -qr ../../DOCA_PDF_Editor_extension.zip pdf-editor-ext
+      - run: cd dist/ext && zip -qr ../../DOCPDF_extension.zip pdf-editor-ext
       - uses: actions/upload-artifact@v4
-        with: { name: extension, path: DOCA_PDF_Editor_extension.zip }
+        with: { name: extension, path: DOCPDF_extension.zip }
 
   pages:
     needs: web

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera las variantes de DOCA PDF Editor a partir de src/DOCA_PDF_Editor.html.
+"""Genera las variantes de DOCPDF a partir de src/DOCPDF.html.
 Salida en dist/:  exe/, apk/www/, ext/, pwa/   (cada una con su index.html o editor.html listo)."""
 import os, shutil, json, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -7,7 +7,7 @@ P = lambda *a: os.path.join(R, *a)
 rd = lambda p: open(p, encoding="utf8").read()
 def wr(p, s):
     os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w", encoding="utf8").write(s)
-src = rd(P("src", "DOCA_PDF_Editor.html"))
+src = rd(P("src", "DOCPDF.html"))
 HEAD = "<head>"
 i0 = src.index(HEAD) + len(HEAD)
 def inject(html, snippet):
