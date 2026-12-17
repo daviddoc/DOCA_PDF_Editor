@@ -39,6 +39,35 @@
       }).catch(function (e) { say("No se pudo abrir: " + (e && (e.message || e.code) || e), true); });
     }, 200);
   }
+  /* Linux: al arrancar, si el binario aún no está en el menú de aplicaciones, se registra solo (acceso directo + icono) */
+  function registerLinux() {
+    if (typeof NL_OS === "undefined" || NL_OS !== "Linux") return;
+    (async function () {
+      try {
+        var home = await Neutralino.os.getEnv("HOME"); if (!home) return;
+        var r = await Neutralino.os.execCommand("readlink -f /proc/" + NL_PID + "/exe");
+        var exe = (r.stdOut || "").trim(); if (exe.charAt(0) !== "/") return;
+        var apps = home + "/.local/share/applications", icoDir = home + "/.local/share/icons/hicolor/256x256/apps";
+        var desk = apps + "/docpdf.desktop", ico = icoDir + "/docpdf.png";
+        var ok = false;
+        try { var cur = await Neutralino.filesystem.readFile(desk); await Neutralino.filesystem.getStats(ico); ok = cur.indexOf('Exec="' + exe + '"') >= 0; } catch (e) {}
+        if (ok) return;
+        try { await Neutralino.filesystem.createDirectory(apps); } catch (e) {}
+        try { await Neutralino.filesystem.createDirectory(icoDir); } catch (e) {}
+        var buf = await (await fetch("icons/appIcon.png")).arrayBuffer();
+        await Neutralino.filesystem.writeBinaryFile(ico, buf);
+        var d = function (hidden) {
+          return "[Desktop Entry]\nType=Application\nName=DOCPDF\nGenericName=Editor de PDF\nComment=Editar, anotar y organizar PDF\n" +
+            'Exec="' + exe + '" %f\nIcon=' + ico + "\nTerminal=false\nCategories=Office;Viewer;\nMimeType=application/pdf;\nStartupWMClass=DOCPDF\nNoDisplay=" + hidden + "\n";
+        };
+        await Neutralino.filesystem.writeFile(desk, d(false));
+        await Neutralino.filesystem.writeFile(apps + "/DOCPDF.desktop", d(true));   // con el nombre exacto del binario, para asociar la ventana a su icono
+        try { await Neutralino.os.execCommand("sh -c 'update-desktop-database \"" + apps + "\"; kbuildsycoca6 || kbuildsycoca5'"); } catch (e) {}
+        say("DOCPDF se ha añadido al menú de aplicaciones.");
+      } catch (e) { /* sin permisos o sin shell: no es grave */ }
+    })();
+  }
+  Neutralino.events.on("ready", registerLinux);
   Neutralino.events.on("ready", openArg);
   Neutralino.events.on("windowClose", function () {
     if (typeof S !== "undefined" && S.dirty && !confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
