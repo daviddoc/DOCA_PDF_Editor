@@ -42,6 +42,7 @@ jobs:
     needs: web
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
       - uses: actions/setup-node@v4
@@ -51,7 +52,12 @@ jobs:
       - run: |
           mkdir out
           cp dist/exe/dist/DOCPDF/DOCPDF-win_x64.exe out/DOCPDF_Windows.exe
-          cp dist/exe/dist/DOCPDF/DOCPDF-linux_x64 out/DOCPDF_Linux_x64
+          mkdir -p lin/DOCPDF
+          cp dist/exe/dist/DOCPDF/DOCPDF-linux_x64 lin/DOCPDF/DOCPDF
+          cp platforms/linux/instalar.sh platforms/linux/LEEME.txt lin/DOCPDF/
+          cp platforms/desktop/resources/icons/appIcon.png lin/DOCPDF/docpdf.png
+          chmod +x lin/DOCPDF/DOCPDF lin/DOCPDF/instalar.sh
+          tar -C lin -czf out/DOCPDF_Linux_x64.tar.gz DOCPDF
       - uses: actions/upload-artifact@v4
         with: { name: exe, path: out }
 
@@ -93,5 +99,5 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest --title "Última versión" --latest \
-            --notes "Compilado automáticamente desde ${GITHUB_SHA::7}. APK (Android), exe (Windows), binario Linux y extensión del navegador." \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA::7}. APK (Android), exe (Windows), paquete Linux (con instalador y icono) y extensión del navegador." \
             files/apk/* files/exe/* files/extension/*

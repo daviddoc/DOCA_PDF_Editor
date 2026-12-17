@@ -1,0 +1,11 @@
+DOCPDF para Linux
+=================
+1. Descomprime esta carpeta donde quieras.
+2. Ejecuta:  ./instalar.sh
+   (añade DOCPDF al menú de aplicaciones, con su icono, sin permisos de administrador)
+3. Opcional, para abrir los PDF con DOCPDF por defecto:  ./instalar.sh --predeterminado
+4. Para quitarlo:  ./instalar.sh --desinstalar
+
+Si prefieres no instalarlo, también funciona ejecutando ./DOCPDF directamente
+(en ese caso el escritorio no puede mostrar el icono).
+Necesita WebKitGTK (en KDE y la mayoría de distribuciones ya viene instalado).

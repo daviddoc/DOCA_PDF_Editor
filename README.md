@@ -18,7 +18,7 @@ Cada cambio en `main` (o lanzándolo a mano) publica en **Releases → «Última
 |---|---|
 | `DOCPDF.apk` | Android |
 | `DOCPDF_Windows.exe` | Windows (portable) |
-| `DOCPDF_Linux_x64` | Linux (necesita WebKitGTK) |
+| `DOCPDF_Linux_x64.tar.gz` | Linux (descomprimir y ejecutar `./instalar.sh`; necesita WebKitGTK) |
 | `DOCPDF_extension.zip` | Chrome / Vivaldi / Edge (descomprimir y «Cargar descomprimida») |
 
 Además se publica una **app instalable (PWA)** en GitHub Pages: `https://daviddoc.github.io/DOCA_PDF_Editor/`.
