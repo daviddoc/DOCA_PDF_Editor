@@ -28,3 +28,5 @@ Además se publica una **app instalable (PWA)** en GitHub Pages: `https://davidd
 ## Licencia
 
 GNU AGPL-3.0 (código del editor y MuPDF, © Artifex Software).
+
+Componentes de terceros en «Digitalizar documento»: scanic (MIT, detección de bordes, con el modelo DocCornerNet) e idea del refinado de bordes de MakeACopy (Apache-2.0).
