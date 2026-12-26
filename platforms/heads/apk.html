@@ -19,4 +19,29 @@
     return orig.apply(a, arguments);
   };
 })();
+</script><script>/* Abrir PDF desde Android («Abrir con» / «Compartir»): el complemento nativo OpenWith copia el archivo a la caché y aquí se abre en una pestaña. */
+(function(){
+  var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var OW = C.registerPlugin ? C.registerPlugin("OpenWith") : null; if (!OW) return;
+  var busy = false;
+  function note(m){ try { if (typeof toast === "function") toast(m); else alert(m); } catch(e){} }
+  async function drain(){
+    if (busy) return; busy = true;
+    try {
+      if (typeof openFile !== "function") { busy = false; return setTimeout(drain, 400); }
+      var r = await OW.getPending();
+      for (var it of (r && r.files) || []) {
+        if (it.error) { note("No se pudo abrir el PDF: " + it.error); continue; }
+        try {
+          var resp = await fetch(C.convertFileSrc("file://" + it.path));
+          var blob = await resp.blob();
+          await openFile(new File([blob], it.name || "documento.pdf", {type: "application/pdf"}));
+        } catch (e) { note("No se pudo abrir el PDF: " + (e && e.message || e)); }
+      }
+    } finally { busy = false; }
+  }
+  OW.addListener("fileOpened", drain);
+  window.addEventListener("load", function(){ setTimeout(drain, 600); });
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) drain(); });
+})();
 </script>
