@@ -22,26 +22,36 @@
 </script><script>/* Abrir PDF desde Android («Abrir con» / «Compartir»): el complemento nativo OpenWith copia el archivo a la caché y aquí se abre en una pestaña. */
 (function(){
   var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
-  var OW = C.registerPlugin ? C.registerPlugin("OpenWith") : null; if (!OW) return;
-  var busy = false;
-  function note(m){ try { if (typeof toast === "function") toast(m); else alert(m); } catch(e){} }
+  var OW; try { OW = C.registerPlugin("OpenWith"); } catch(e){ alert("Abrir con: no se pudo registrar el complemento: " + e); return; }
+  var busy = false, tries = 0;
+  function note(m){ try { if (typeof toast === "function") toast(m); else alert(m); } catch(e){ alert(m); } }
+  function fail(stage, e){ alert("Abrir con DOCPDF falló en «" + stage + "»: " + (e && e.message || e)); }
+  function getBlob(url){
+    return fetch(url).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); }).catch(function(){
+      return new Promise(function(res, rej){
+        var x = new XMLHttpRequest(); x.open("GET", url); x.responseType = "blob";
+        x.onload = function(){ (x.status === 200 || x.status === 0) ? res(x.response) : rej(new Error("XHR " + x.status)); };
+        x.onerror = function(){ rej(new Error("no se pudo leer el archivo copiado")); }; x.send();
+      });
+    });
+  }
   async function drain(){
     if (busy) return; busy = true;
     try {
-      if (typeof openFile !== "function") { busy = false; return setTimeout(drain, 400); }
-      var r = await OW.getPending();
-      for (var it of (r && r.files) || []) {
-        if (it.error) { note("No se pudo abrir el PDF: " + it.error); continue; }
-        try {
-          var resp = await fetch(C.convertFileSrc("file://" + it.path));
-          var blob = await resp.blob();
-          await openFile(new File([blob], it.name || "documento.pdf", {type: "application/pdf"}));
-        } catch (e) { note("No se pudo abrir el PDF: " + (e && e.message || e)); }
+      if (typeof openFile !== "function") { busy = false; if (++tries < 50) setTimeout(drain, 400); else fail("inicio", "la app no estaba lista"); return; }
+      var r;
+      try { r = await OW.getPending(); } catch(e){ return fail("recibir", e); }
+      for (var it of ((r && r.files) || [])) {
+        if (it.error) { fail("copiar", it.error); continue; }
+        note("Abriendo " + (it.name || "PDF") + "…");
+        var blob;
+        try { blob = await getBlob(C.convertFileSrc("file://" + it.path)); } catch(e){ fail("leer", e); continue; }
+        try { await openFile(new File([blob], it.name || "documento.pdf", {type: "application/pdf"})); } catch(e){ fail("abrir", e); }
       }
     } finally { busy = false; }
   }
-  OW.addListener("fileOpened", drain);
-  window.addEventListener("load", function(){ setTimeout(drain, 600); });
+  try { OW.addListener("fileOpened", drain); } catch(e){ fail("escuchar", e); }
+  window.addEventListener("load", function(){ setTimeout(drain, 800); });
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) drain(); });
 })();
 </script>
