@@ -20,7 +20,10 @@ shutil.copy(P("platforms", "desktop", "neutralino.config.json"), os.path.join(OU
 shutil.copytree(P("platforms", "desktop", "resources", "icons"), os.path.join(OUT, "exe", "resources", "icons"))
 
 # --- Android (Capacitor)
-wr(os.path.join(OUT, "apk", "www", "index.html"), inject(src, rd(P("platforms", "heads", "apk.html"))))
+CSP_OLD = "connect-src https://cdn.jsdelivr.net data: blob:"
+assert src.count(CSP_OLD) == 1, "no encuentro connect-src en la CSP"
+apk_src = src.replace(CSP_OLD, "connect-src 'self' https://cdn.jsdelivr.net data: blob:")  # el APK lee los PDF recibidos desde su propio origen
+wr(os.path.join(OUT, "apk", "www", "index.html"), inject(apk_src, rd(P("platforms", "heads", "apk.html"))))
 
 # --- Extensión de Chrome / Vivaldi / Edge
 HOOK_A = '      if (!bytes) return;\n      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));'
