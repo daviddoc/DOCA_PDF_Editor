@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [1.3.0] - 2026-12-27
+
 ### Nuevas funcionalidades
 - **Digitalizar documento** (Herramientas): hace fotos o carga imágenes, detecta los bordes con scanic, permite ajustar las esquinas con lupa, aplica filtros (color, documento, grises, blanco y negro) y crea un PDF nuevo.
 - **Unir PDF**: junta varios PDF en uno nuevo, ordenándolos y quitando los que no quieras.
