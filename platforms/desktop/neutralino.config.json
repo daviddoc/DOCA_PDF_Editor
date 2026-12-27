@@ -19,7 +19,7 @@
     "os.showOpenDialog",
     "os.execCommand",
     "os.open",
-    "filesystem.getStats",
+    "os.getEnv", "filesystem.getStats", "filesystem.readFile", "filesystem.writeFile", "filesystem.createDirectory",
     "filesystem.readBinaryFile",
     "filesystem.writeBinaryFile",
     "window.*",
