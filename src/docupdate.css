@@ -1,0 +1,24 @@
+#updBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);
+  padding:8px 10px 8px 14px;border:1px solid var(--border);border-radius:999px;background:var(--panel);color:var(--fg);box-shadow:0 6px 24px rgba(0,0,0,.28);font-size:13px}
+#updBar .upd-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#updBar button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;font:inherit}
+#updBar .upd-go{background:var(--accent);border-color:var(--accent);color:#fff}
+#updBar .upd-x{width:30px;padding:0;color:var(--muted)}
+#updBar.upd-fallo{border-color:#d33}
+@media (max-width:520px){#updBar .upd-more{display:none}}
+.upd-box{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto}
+.upd-name{margin:6px 0 2px;font-size:15px}
+.upd-ver{color:var(--muted);font-weight:400;font-size:13px}
+.upd-st{margin:8px 0;font-size:14px}
+.upd-st.upd-ok{font-weight:600}
+.upd-st.upd-err{color:#d33}
+.upd-notas{margin:6px 0 10px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:13px;max-height:38vh;overflow:auto}
+.upd-notas:empty{display:none}
+.upd-notas h4{margin:10px 0 4px;font-size:13px}
+.upd-notas ul{margin:4px 0 6px;padding-left:20px}
+.upd-notas p{margin:4px 0}
+.upd-notas code{font-family:ui-monospace,monospace;font-size:12px;background:color-mix(in srgb,var(--fg) 10%,transparent);padding:1px 4px;border-radius:4px}
+.upd-box .actions{flex-wrap:wrap}
+#empty .upd-home{margin:10px 0 0;text-align:center}
+.upd-link{background:none!important;border:0!important;padding:0!important;height:auto!important;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
+.upd-badge{color:var(--accent);font-weight:600}

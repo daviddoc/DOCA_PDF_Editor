@@ -1,0 +1,54 @@
+name: Compilar para Android
+
+# A mano (Actions > «Compilar para Android» > Run workflow): compilación de prueba,
+# solo queda como archivo descargable en Actions.
+# Desde «Publicar versión» (publicar.yml): compila la etiqueta y sube el APK y su .json
+# a la release en borrador.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Etiqueta de la versión (vX.Y.Z)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    permissions:
+      contents: write  # subir a la release en borrador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Commit que se compila
+        run: echo "DOC_COMMIT=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Pruebas
+        run: node tests/actualizacion.test.js && python3 tests/test_scripts.py
+
+      - run: python3 tools/build.py
+      - run: cp -r dist/apk/www www
+      - run: npm install --no-audit --no-fund
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
+
+      - run: cp android/app/build/outputs/apk/release/app-release.apk DOCPDF.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: DOCPDF-android, path: DOCPDF.apk, retention-days: 30 }
+
+      - name: Subir a la release
+        if: ${{ inputs.tag }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publicar.py subir DOCPDF.apk android arm64 ${{ inputs.tag }}

@@ -1,0 +1,20 @@
+# Cambios de DOCPDF
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Las notas de «Sin publicar» pasan a la versión nueva cuando se publica.
+
+## [Sin publicar]
+
+### Nuevas funcionalidades
+- **Digitalizar documento** (Herramientas): hace fotos o carga imágenes, detecta los bordes con scanic, permite ajustar las esquinas con lupa, aplica filtros (color, documento, grises, blanco y negro) y crea un PDF nuevo.
+- **Unir PDF**: junta varios PDF en uno nuevo, ordenándolos y quitando los que no quieras.
+- **Propiedades del documento**: edita título, autor, asunto y palabras clave (con el XMP sincronizado) o borra todos los metadatos.
+- **Pantalla de inicio nueva**: accesos a Digitalizar, Crear PDF desde imágenes, Unir PDF y Procesar varios PDF; se puede pegar con Ctrl+V y abrir varios PDF a la vez.
+- **Android: abrir PDF desde otras apps**: DOCPDF aparece en «Abrir con» y en «Compartir» para los PDF.
+- **Actualizaciones desde GitHub** (Herramientas → «Acerca de y actualizaciones»): la app avisa cuando hay una versión nueva y, en Android, Windows y Linux, la descarga, la comprueba (tamaño y SHA-256) y se reinstala. Nunca se actualiza sin que lo pidas.
+
+### Mejoras
+- Iconos nuevos con las letras PDF en todas las plataformas.
+- Los botones de la pantalla de inicio usan los colores del tema.
+
+### Problemas conocidos
+- La primera versión con actualizador va firmada con una clave nueva: en Android hay que desinstalar la app anterior una vez. A partir de aquí se actualiza encima.

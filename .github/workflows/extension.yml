@@ -1,0 +1,35 @@
+name: Empaquetar la extensión
+
+# A mano: genera el ZIP de prueba. Desde «Publicar versión»: lo sube a la release en borrador.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Etiqueta de la versión (vX.Y.Z)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    permissions:
+      contents: write  # subir a la release en borrador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Commit que se compila
+        run: echo "DOC_COMMIT=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+      - run: python3 tools/build.py
+      - run: cd dist/ext && zip -qr ../../extension.zip pdf-editor-ext
+      - uses: actions/upload-artifact@v4
+        with: { name: DOCPDF-extension, path: extension.zip, retention-days: 30 }
+      - name: Subir a la release
+        if: ${{ inputs.tag }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publicar.py paquete extension.zip extension.zip ${{ inputs.tag }}

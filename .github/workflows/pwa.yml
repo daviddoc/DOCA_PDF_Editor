@@ -1,0 +1,37 @@
+name: Publicar la PWA
+
+# A mano o desde «Publicar versión». Necesita Settings > Pages > Source: GitHub Actions;
+# mientras no esté activado falla sin afectar a nada más (continue-on-error).
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Etiqueta de la versión (vX.Y.Z)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  pwa:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Commit que se compila
+        run: echo "DOC_COMMIT=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+      - run: python3 tools/build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist/pwa }
+      - id: deploy
+        uses: actions/deploy-pages@v4

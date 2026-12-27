@@ -1,0 +1,133 @@
+name: Publicar versión
+
+# Solo a mano: Actions > «Publicar versión» > Run workflow, eligiendo qué sube.
+#   parche: 1.3.0 → 1.3.1   menor: 1.3.0 → 1.4.0   mayor: 1.3.0 → 2.0.0
+# 1. Pasa las pruebas, sube la versión (version.json y CHANGELOG.md), hace el commit y la etiqueta vX.Y.Z.
+# 2. Crea la release en borrador con las notas de CHANGELOG.md.
+# 3. Compila Android, Windows, Linux y la extensión y sube sus archivos (y .json).
+# 4. Comprueba que está todo y solo entonces la publica.
+# Si algo falla, la release se queda en borrador y ninguna app la ve: «Re-run failed jobs»
+# reintenta sin crear otra (no lances otra vez este flujo, que subiría otra versión).
+on:
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: Qué sube
+        type: choice
+        options: [parche, menor, mayor]
+        default: parche
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Pruebas
+        run: node tests/actualizacion.test.js && python3 tests/test_scripts.py
+
+      - name: Subir la versión
+        id: v
+        run: python3 scripts/version.py subir ${{ inputs.tipo }} | tee -a "$GITHUB_OUTPUT"
+
+      - name: Commit y etiqueta
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "La etiqueta $TAG ya existe."; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Versión $VERSION"
+          git tag -a "$TAG" -m "DOCPDF $VERSION"
+          git push origin "HEAD:${GITHUB_REF_NAME}" "$TAG"
+
+      - name: Release en borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          python3 scripts/version.py notas "$VERSION" > notas.md
+          if [ ! -s notas.md ]; then
+            anterior=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+            { echo "Cambios:"; echo; git log --format='- %s' ${anterior:+$anterior..}"$TAG^"; } > notas.md
+          fi
+          cat notas.md
+          gh release create "$TAG" --draft --verify-tag --title "DOCPDF $VERSION" --notes-file notas.md
+
+  android:
+    needs: preparar
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android.yml
+    with:
+      tag: ${{ needs.preparar.outputs.tag }}
+
+  escritorio:
+    needs: preparar
+    permissions:
+      contents: write
+    uses: ./.github/workflows/escritorio.yml
+    with:
+      tag: ${{ needs.preparar.outputs.tag }}
+
+  extension:
+    needs: preparar
+    permissions:
+      contents: write
+    uses: ./.github/workflows/extension.yml
+    with:
+      tag: ${{ needs.preparar.outputs.tag }}
+
+  publicar:
+    needs: [preparar, android, escritorio, extension]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.preparar.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preparar.outputs.tag }}
+
+      - name: Comprobar los archivos
+        run: python3 scripts/publicar.py comprobar "$TAG"
+
+      - name: Publicar
+        run: |
+          # La antigua release rodante «latest» no debe contar como la última versión.
+          if gh release view latest > /dev/null 2>&1; then gh release edit latest --prerelease --latest=false; fi
+          gh release edit "$TAG" --draft=false --latest
+
+  pwa:
+    needs: [preparar, publicar]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pwa.yml
+    with:
+      tag: ${{ needs.preparar.outputs.tag }}

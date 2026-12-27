@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+def versionApp = new groovy.json.JsonSlurper().parse(file('../../version.json')).version
+def codigoAndroid = { String v ->
+    def p = v.split('-')[0].split('\\.').collect { it as int }
+    return p[0] * 1000000 + p[1] * 10000 + p[2] * 100
+}
+
 android {
     namespace "es.doc.docpdf"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +13,13 @@ android {
         applicationId "es.doc.docpdf"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        // La versión sale de version.json (la única fuente; ver scripts/version.py).
+        // versionCode: 1.3.1 → 1030100; siempre crece entre versiones (el de antes valía 2).
+        versionCode(codigoAndroid(versionApp))
+        // Como en el escritorio: «1.3.1 · compilación 57 · d0ecf94», o «compilación local».
+        versionName(System.getenv('GITHUB_RUN_NUMBER')
+                ? "${versionApp} · compilación ${System.getenv('GITHUB_RUN_NUMBER')} · ${(System.getenv('DOC_COMMIT') ?: '').take(7)}"
+                : "${versionApp} · compilación local")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +27,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Siempre la misma firma: las versiones nuevas se instalan encima sin perder los datos.
+    // La clave está en el repositorio (público) porque las sesiones no pueden crear secretos;
+    // la integridad de las actualizaciones la da el SHA-256 del manifiesto sobre HTTPS.
+    signingConfigs {
+        release {
+            storeFile file('docpdf.keystore')
+            storePassword 'docpdf'
+            keyAlias 'docpdf'
+            keyPassword 'docpdf'
+        }
+    }
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

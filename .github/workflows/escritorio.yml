@@ -1,0 +1,53 @@
+name: Compilar para Windows y Linux
+
+# A mano: compilación de prueba (archivos descargables en Actions).
+# Desde «Publicar versión»: compila la etiqueta y sube el exe de Windows y el binario
+# de Linux, cada uno con su .json, a la release en borrador.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Etiqueta de la versión (vX.Y.Z)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  escritorio:
+    permissions:
+      contents: write  # subir a la release en borrador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Commit que se compila
+        run: echo "DOC_COMMIT=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Pruebas
+        run: node tests/actualizacion.test.js && python3 tests/test_scripts.py
+
+      - run: python3 tools/build.py
+      - run: npm install -g @neutralinojs/neu
+      - run: cd dist/exe && neu update && neu build --embed-resources --release
+      - run: |
+          mkdir out
+          cp dist/exe/dist/DOCPDF/DOCPDF-win_x64.exe out/DOCPDF_Windows.exe
+          cp dist/exe/dist/DOCPDF/DOCPDF-linux_x64 out/DOCPDF_Linux_x64
+      - uses: actions/upload-artifact@v4
+        with: { name: DOCPDF-escritorio, path: out, retention-days: 30 }
+
+      - name: Subir a la release
+        if: ${{ inputs.tag }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/publicar.py subir out/DOCPDF_Windows.exe windows x64 ${{ inputs.tag }}
+          python3 scripts/publicar.py subir out/DOCPDF_Linux_x64 linux x86_64 ${{ inputs.tag }}
