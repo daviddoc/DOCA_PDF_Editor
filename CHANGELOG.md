@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [1.3.3] - 2026-12-27
+
 ### Correcciones
 - **Linux**: el registro automático del `.desktop` y del icono no se creaba porque faltaban permisos de Neutralino (`os.getEnv`, `filesystem.readFile/writeFile/createDirectory`); añadidos.
 
