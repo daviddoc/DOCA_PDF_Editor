@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 - **Actualizaciones desde GitHub** (Herramientas → «Acerca de y actualizaciones»): la app avisa cuando hay una versión nueva y, en Android, Windows y Linux, la descarga, la comprueba (tamaño y SHA-256) y se reinstala. Nunca se actualiza sin que lo pidas.
 
 ### Mejoras
+- Nuevo aspecto Breeze (KDE): tema claro, oscuro o automático (botón de tema en la barra), acento azul, esquinas más rectas e iconos de Breeze.
 - Iconos nuevos con las letras PDF en todas las plataformas.
 - Los botones de la pantalla de inicio usan los colores del tema.
 

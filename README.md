@@ -49,4 +49,6 @@ Pruebas: `node tests/actualizacion.test.js` y `python3 tests/test_scripts.py`.
 
 GNU AGPL-3.0 (código del editor y MuPDF, © Artifex Software).
 
+Iconos: [Breeze Icons](https://github.com/KDE/breeze-icons) de KDE (LGPL-3.0).
+
 Componentes de terceros en «Digitalizar documento»: scanic (MIT, detección de bordes, con el modelo DocCornerNet) e idea del refinado de bordes de MakeACopy (Apache-2.0).
