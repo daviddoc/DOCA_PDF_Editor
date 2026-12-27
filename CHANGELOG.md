@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [1.3.2] - 2026-12-27
+
 ### Cambios
 - **Icono nuevo en la barra superior**: el logo ya es el icono de escritorio (degradado rojo con «PDF») y no se encoge ni se recorta en ventanas estrechas.
 - **Iconos más grandes** en la barra, los menús y el panel lateral.
