@@ -4,15 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
-<<<<<<< HEAD
-## [1.3.1] - 2026-12-27
-=======
 ### Cambios
 - **Icono nuevo en la barra superior**: el logo ya es el icono de escritorio (degradado rojo con «PDF») y no se encoge ni se recorta en ventanas estrechas.
 - **Iconos más grandes** en la barra, los menús y el panel lateral.
 - **Linux/KDE**: el registro del `.desktop` usa el nombre real del ejecutable, para que Plasma asocie el icono a la ventana y a la barra de tareas.
 - **Miniaturas y páginas**: se vuelven a comprobar al redimensionar la ventana y cada pocos segundos, para que no queden en blanco o desaparezcan.
->>>>>>> 8be0afa (Icono nuevo en la barra, iconos mayores, registro KDE y robustez de miniaturas)
+
+## [1.3.1] - 2026-12-27
 
 ## [1.3.0] - 2026-12-27
 
