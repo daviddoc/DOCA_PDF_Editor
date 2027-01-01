@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [1.4.2] - 2027-01-01
+
 ### Nuevas funcionalidades
 - **Windows y Linux: portable de verdad**. Los ajustes se guardan en `DOCPDF-ajustes.json`, junto a los ejecutables, y los comparten los dos sistemas. Si la carpeta no se puede escribir, van a la carpeta personal. Las firmas guardadas no se incluyen.
 - **Linux**: desde un USB no se crean el `.desktop` ni el icono en el equipo.
