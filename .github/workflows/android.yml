@@ -35,7 +35,7 @@ jobs:
         with: { node-version: 22 }
 
       - name: Pruebas
-        run: node tests/actualizacion.test.js && python3 tests/test_scripts.py
+        run: node tests/actualizacion.test.js && node tests/docnotas.test.js && python3 tests/test_scripts.py
 
       - run: python3 tools/build.py
       - run: cp -r dist/apk/www www

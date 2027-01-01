@@ -4,8 +4,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
-## [1.4.0] - 2027-01-01
-
 ### Nuevas funcionalidades
 - **Notas en el formato común de las apps DOC** (`docs/DOCNOTAS.md`): «Exportar notas» crea `documento.pdf.notas.md`, en orden de lectura, con las secciones del PDF (de su índice o inferidas), las categorías y un identificador estable por anotación.
 - **Actualización automática**: al guardar el PDF se actualizan las notas que tiene al lado, en Windows, Linux y Chrome (con una carpeta elegida una vez). Se combina con lo que hayas escrito en otras apps y no se pisa.
@@ -22,6 +20,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 ### Correcciones
 - El botón de alejar el zoom mostraba una ✕ en lugar de un menos.
 - **Linux**: la carpeta propuesta al guardar usaba la barra de Windows.
+- **Windows y Linux**: se compila con una versión estable de Neutralino (6.11.0) en lugar de la diaria, que dejó de estar disponible.
 
 ## [1.3.3] - 2026-12-27
 
