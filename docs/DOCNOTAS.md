@@ -1,8 +1,8 @@
 # DOCNOTAS · Formato común de anotaciones de la suite DOC
 
-Versión 1 (borrador para revisar) · 1 de enero de 2027
+Versión 1, revisión 3 · 1 de enero de 2027
 
-Este documento define el archivo de notas que comparten DOCPDF, DOCStudy, DOCListen y DOCTextPlus. Sirve para audio, PDF, EPUB y texto. DOCPDF es la primera aplicación que lo usa.
+Este documento define el archivo de notas que comparten DOCPDF, DOCStudy, DOCListen y DOCTextPlus. Sirve para audio, PDF, EPUB y texto. Los archivos escritos con revisiones anteriores siguen siendo válidos: lo que cambia son las reglas para combinarlos (apartados 11 y 12). El apartado 19 resume los cambios.
 
 ## 1. Principios
 
@@ -52,8 +52,13 @@ actualizado: 2027-01-01T20:40:00Z
 | `duracion` | no | Solo audio, en segundos |
 | `estructura` | no | `indice`, `inferida` o `manual` (apartado 7) |
 | `categorias` | sí | Número y nombre de las categorías con nombre |
+| `borradas` | no | Identificadores de las anotaciones borradas y cuándo (apartado 12) |
 | `app` | sí | Última aplicación que cambió el archivo |
 | `actualizado` | sí | Fecha y hora en UTC |
+
+`epub` vale para todos los libros cuyo texto se recoloca (EPUB, FB2, MOBI…) y `pdf` para lo que va por páginas fijas (PDF, DjVu…).
+
+Las claves van en el orden de la tabla. `borradas` va en una línea, ordenada por identificador, y no se escribe si está vacía.
 
 Las claves no se traducen. Los textos van siempre entre comillas dobles. Una clave desconocida se conserva tal cual.
 
@@ -68,7 +73,7 @@ El orden de la primera línea es fijo:
 
 | Parte | Obligatoria | Detalle |
 |---|---|---|
-| Enlace | sí | Etiqueta legible (`04:12`, `p. 16`, `cap. 3 · 41 %`, `l. 42`) y destino |
+| Enlace | sí | Etiqueta legible (`04:12`, `p. 16`, `41 %`, `l. 42`) y destino |
 | Categoría | sí | El símbolo del apartado 6 |
 | Título | no | En negrita |
 | Cita | según el tipo | Entre “ ”, en una sola línea |
@@ -80,6 +85,8 @@ El orden de la primera línea es fijo:
 
 **La nota** es Markdown libre: varias líneas, párrafos, listas o enlaces a otros documentos, todo sangrado 4 espacios.
 
+**En EPUB la etiqueta es el porcentaje** y se conserva la del archivo, porque cambia con el tamaño de letra.
+
 ### Datos del comentario
 
 Separados por espacios y siempre en este orden:
@@ -90,7 +97,7 @@ Separados por espacios y siempre en este orden:
 | `h:` | Nivel de encabezado manual: `1`, `2` o `3` |
 | `repaso:` | `repetir` o `aprendida`. Si falta, está pendiente |
 | `o:` | Aplicación que la creó: `docpdf`, `docstudy`, `doclisten`, `doctextplus` |
-| `m:` | Última modificación, en UTC: `20270101T204000Z` |
+| `m:` | Última modificación, en UTC: `20270101T204000Z`. Al cambiar algo debe quedar siempre por delante (apartado 12) |
 
 Solo `id` es obligatorio al guardar. Un dato desconocido se conserva.
 
@@ -119,7 +126,11 @@ No hay un campo de tipo: se deduce de lo que lleva la línea.
 | 7 | ⑦ | (libre, cian) |
 | 8 | ⑧ | (libre, oliva) |
 
-El número y el color son fijos en todas las aplicaciones. El nombre se puede cambiar. En pantallas en blanco y negro cada número conserva su trazo.
+El número y el color son fijos en todas las aplicaciones. El nombre se puede cambiar. En pantallas sin color, cada número tiene su forma:
+
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Línea fina | Fondo gris | Línea gruesa | Ondulada | Puntos | Recuadro | Esquinas | Rayas | Doble línea |
 
 Los nombres se guardan en `.doctext/categorias.md`, junto a etiquetas, personas y snippets:
 
@@ -195,28 +206,81 @@ Si escribes una anotación a mano, no pongas identificador: la aplicación lo cr
 
 El archivo estable va siempre en orden de lectura: por ancla, después por altura en la página y después por fecha de creación. Las derivadas van bajo su anotación, aunque estén en otra página.
 
+**En EPUB, los números de la posición no dicen el orden:** en `p[2]`, `h2`, `p[3]`, el título va en medio aunque su número parezca otra cosa. Solo sabe ordenar la aplicación que tiene el libro abierto. Las demás:
+
+- respetan el orden y las secciones del archivo;
+- ponen una nota nueva detrás de la anotación de la que sale;
+- al combinar dos archivos del mismo libro, ponen cada anotación nueva detrás de la que la precede en su propio archivo, y en su misma sección.
+
 **Ver por categoría** es una vista de la aplicación. Si se exporta, es un archivo aparte, `Documento.pdf.categorias.md`, que no se vuelve a importar. En él cada línea indica su sección, y las derivadas, de qué anotación proceden.
 
-## 12. Actualizar un archivo que ya existe
+## 12. Combinar con un archivo que ya existe
 
-**Es automático, sin preguntas.** La aplicación que puede escribir junto al original actualiza las notas cada vez que guarda el documento o sus anotaciones. Se puede desactivar en cada aplicación. Donde no se puede escribir, se exporta a mano.
+**Es automático, sin preguntas.** La aplicación que puede escribir junto al original combina las notas cada vez que guarda el documento o sus anotaciones. Se puede desactivar en cada aplicación. Donde no se puede escribir, se exporta e importa a mano.
 
-DOCPDF, DOCStudy y DOCTextPlus leen el archivo antes de escribirlo y lo combinan por `id`:
+Combinar tiene tres pasos: leer el archivo, calcular el resultado y **dejar el mismo resultado en los dos sitios**, el archivo y la aplicación. DOCListen es la excepción: solo exporta.
+
+### 12.1. Qué anotaciones son la misma
+
+Las que tienen el mismo `id`. Si una anotación de la aplicación no está en el archivo por `id`, pero hay **una sola** de la misma clase y página cuya cita coincide al quitar guiones y espacios, también es la misma y se adopta el `id` del archivo. Dos programas pueden leer distinto el mismo PDF. Con varias candidatas no se adopta ninguna.
+
+### 12.2. Campo a campo
+
+La aplicación guarda, con cada anotación, un **recuerdo**: los valores de categoría, título, nota, repaso, cita y de cuál cuelga, tal como quedaron la última vez que se combinó, y la `m` del resultado. Si nunca se ha combinado, el recuerdo está vacío (categoría 0 y lo demás en blanco).
+
+Con ese recuerdo se decide cada campo por separado:
+
+| En la aplicación | En el archivo | Resultado |
+|---|---|---|
+| Igual que el recuerdo | Lo que sea | El del archivo |
+| Distinto | Igual que el recuerdo | El de la aplicación |
+| Distinto | Distinto | El de la `m` más reciente. Si falta o coincide, el del archivo |
+
+**Copia antigua.** Antes de mirar la tabla: si la `m` del archivo es anterior a la del recuerdo, el archivo se ha quedado atrás y en esa anotación vale todo lo de la aplicación. Si el archivo no tiene `m`, no se aplica. Al importar a mano, la aplicación dice cuántas ha dejado sin cambiar por este motivo.
+
+- **Vaciar un campo es un cambio** solo si el recuerdo tenía algo. Subrayar por primera vez una frase que ya tenía nota no la borra.
+- **Dos notas distintas nunca se pisan.** Si la nota cambió en los dos sitios, se conservan las dos: primero la del archivo, una línea en blanco y la otra. Si una contiene a la otra, queda la que la contiene. Si una de las dos se vació, queda la que tiene texto.
+- El resultado lleva la `m` más reciente de las dos, y pasa a ser el nuevo recuerdo.
+
+Si no se pudo escribir el archivo, el recuerdo no se cambia.
+
+### 12.3. Cita, ancla y etiqueta
+
+- **Cita:** se decide como los demás campos, con la tabla de 12.2. Dos citas que solo se diferencian en guiones o espacios cuentan como iguales. Si no, dos programas que leen distinto el mismo PDF se corregirían sin parar.
+- **Si la aplicación no puede ampliar su marca** para que coincida con la cita elegida, guarda en el recuerdo la cita que tiene ella. Así no parece un cambio suyo la próxima vez.
+- **Ancla:** si la cita elegida es la misma que tiene la aplicación, la de la aplicación que tiene el documento abierto, porque las páginas pueden haberse movido. Si la cita es distinta, la que acompaña a la cita elegida.
+- **Etiqueta:** acompaña al ancla, salvo en EPUB (apartado 4).
+
+### 12.4. Añadidas y borradas
 
 | Situación | Qué se hace |
 |---|---|
-| Solo está en la aplicación | Se añade |
-| Solo está en el archivo | Se conserva |
-| La has borrado en esta aplicación | Se quita del archivo. Sus derivadas suben un nivel |
-| La has borrado aquí, pero se editó después en otra | Se conserva: su `m` es posterior |
-| Está en los dos y es distinta | Gana la `m` más reciente, también para el lugar en el árbol. Si falta o coincide, gana el archivo |
-| Está en los dos y la aplicación no conoce un dato (repaso, derivada) | Se conserva el del archivo |
+| Solo está en la aplicación | Se añade al archivo |
+| Solo está en el archivo | Se conserva, y la aplicación la muestra si puede |
+| Se borra en una aplicación | Se quita del archivo y se apunta en `borradas`. Sus derivadas suben un nivel |
+| Está en `borradas` y la aplicación aún la tiene | Se quita también de la aplicación, salvo que su `m` sea posterior al borrado. En ese caso vuelve y se retira de `borradas` |
 
-**Cuándo se considera borrada.** Solo si la aplicación la ha visto en ese documento desde que lo abrió y ya no está. Que falte no basta: así, abrir una copia antigua del documento no borra notas.
+```yaml
+borradas: {a0594c9d: 20270101T204000Z, 359d0c50: 20270102T091500Z}
+```
 
-El texto que escribas suelto en el archivo, entre secciones o anotaciones, también se conserva.
+**Borrar y volver a marcar.** Si se borra una anotación y se marca otra vez la misma frase antes de combinar, es una anotación nueva aunque su `id` sea el mismo: empieza con el recuerdo vacío y no recupera la nota anterior. Al combinar, primero se quita la antigua y después se añade la nueva. Su `m` es posterior al borrado, así que no queda en `borradas`. **Deshacer** un borrado es otra cosa: vuelve la misma anotación, con su nota y su recuerdo, y el borrado se olvida.
 
-Si el archivo no se puede interpretar o su versión es superior a la que conoce la aplicación, **no se sobrescribe** y se avisa. Si al guardar con otro nombre el nuevo documento no tiene notas, parte de las del anterior, cuando la aplicación puede leerlas.
+**Que falte una anotación nunca significa que se haya borrado.** Solo cuenta lo apuntado en `borradas`, o lo que la persona borra en ese momento. Así, una copia antigua del documento o del archivo no borra nada. Se pueden retirar los apuntes de más de un año.
+
+### 12.5. Hora de modificación
+
+Al cambiar una anotación, su `m` nueva es la hora actual, pero siempre al menos un segundo posterior a la que tenía, aunque el reloj esté atrasado. La hora que se apunta en `borradas` sigue la misma regla: al menos un segundo posterior a la `m` de la anotación borrada.
+
+### 12.6. Sustituir
+
+Además de combinar, una aplicación puede ofrecer **sustituir**: dejar sus anotaciones igual que el archivo. Es siempre a mano, con confirmación y con una copia previa de lo que había.
+
+### 12.7. Lo que no se toca
+
+- El texto que escribas suelto en el archivo, entre secciones o anotaciones, se conserva.
+- Si el archivo no se puede interpretar o su versión es superior a la que conoce la aplicación, **no se sobrescribe** y se avisa.
+- Si al guardar con otro nombre el nuevo documento no tiene notas, parte de las del anterior, cuando la aplicación puede leerlas.
 
 ## 13. Audio: de DOCListen a DOCTextPlus
 
@@ -243,7 +307,7 @@ En DOCTextPlus un enlace como `[04:12](<capitulo_3.mp3#t=252>)` salta a ese mome
 
 ## 14. Cómo guarda DOCPDF estos datos
 
-Dentro del PDF, cada anotación lleva una clave propia, `DOCNotas`, con su identificador, categoría, repaso, nivel de encabezado y de cuál cuelga. Otros lectores de PDF la ignoran. En una nota propia, si la primera línea tiene 80 caracteres o menos, es el título.
+Dentro del PDF, cada anotación lleva una clave propia, `DOCNotas`, con su identificador, categoría, repaso, nivel de encabezado, de cuál cuelga y el recuerdo del apartado 12. Otros lectores de PDF la ignoran. En una nota propia, si la primera línea tiene 80 caracteres o menos, es el título.
 
 ## 15. Cómo se ancla una nota a otra anotación
 
@@ -333,7 +397,7 @@ actualizado: 2027-01-01T20:00:00Z
 
 ## [Capítulo 3. La casa](<libro.epub#xp=/body/DocFragment[3]/body/h1/text().0>)
 
-- [cap. 3 · 41 %](<libro.epub#xp=/body/DocFragment[3]/body/div/p[12]/text().15,/body/DocFragment[3]/body/div/p[12]/text().58>) 🟡 “Una frase subrayada en el libro.” <!-- id:6aff9c5a repaso:aprendida o:docstudy -->
+- [41 %](<libro.epub#xp=/body/DocFragment[3]/body/div/p[12]/text().15,/body/DocFragment[3]/body/div/p[12]/text().58>) 🟡 “Una frase subrayada en el libro.” <!-- id:6aff9c5a repaso:aprendida o:docstudy -->
     Nota opcional.
 ```
 
@@ -363,26 +427,37 @@ actualizado: 2027-01-01T20:10:00Z
 
 | Aplicación | Hoy | Cambios |
 |---|---|---|
-| DOCPDF | Ya escribe el formato: categorías, notas que cuelgan, encabezados, estructura, combinar | Crear regiones. Llevar al PDF los cambios hechos en las notas |
-| DOCStudy 0.7.0 | 8 categorías, archivos con fecha, EPUB sin posición | Posición de EPUB, archivo estable, categoría 0, notas derivadas, combinar, traducir `again` a `repetir` y `learned` a `aprendida` |
+| DOCPDF 1.5.0 | Cumple la revisión 3, en los dos sentidos. La 1.4.2 y anteriores usan las reglas de la revisión 1 | Crear regiones. Sustituir |
+| DOCStudy 0.8.1 | Cumple la revisión 2: posición de EPUB, archivo estable, categoría 0, repaso, combinar | Precisiones de la revisión 3. Crear notas derivadas, notas sin cita y encabezados |
 | DOCListen | Título, nota y minuto, sin categoría | Categoría, repaso, derivadas y exportación en este formato |
 | DOCTextPlus | (en su propio chat) | Panel de anotaciones, importador, salto a audio, PDF y texto |
 
-### Atención: DOCStudy usa otros colores del 5 al 8
-
-| Nº | DOCStudy 0.7.0 | Formato común |
-|---|---|---|
-| 5 | Morado | 🟠 Naranja, Acción |
-| 6 | Cian | 🟣 Morado, Cita |
-| 7 | Naranja | Cian, libre |
-| 8 | Oliva | Oliva, libre |
-
-Las categorías 1 a 4 coinciden. Si ya has creado alguna de la 5 a la 7 en DOCStudy, hay que convertir sus marcas una sola vez, respetando el nombre que les diste. Si no las has usado, no hay nada que convertir.
-
 ## 18. Por comprobar en dispositivos reales
 
-1. Que las posiciones de EPUB de KOReader sirven al volver a abrir el libro y entre Kindle y Android.
-2. Si KOReader permite guardar una nota sin texto seleccionado.
-3. Que DOCStudy puede escribir junto al libro en el Kindle.
-4. Cuánto acierta la estructura inferida con tus PDF.
-5. Si DOCTextPlus abrirá EPUB. Si no, las notas se leen igual, pero el enlace no salta al punto.
+1. Que las posiciones de EPUB sirven entre Kindle y Android. En KOReader para Linux ya funcionan, también al pasar el libro a otra instalación.
+2. Que DOCStudy puede escribir junto al libro en el Kindle.
+3. Cuánto acierta la estructura inferida con tus PDF.
+4. Si DOCTextPlus abrirá EPUB. Si no, las notas se leen igual, pero el enlace no salta al punto.
+
+KOReader admite notas sin texto seleccionado, en un marcador de página.
+
+## 19. Cambios
+
+### Revisión 3
+
+- El recuerdo guarda también la cita y la `m`. Un archivo más antiguo que el recuerdo no deshace cambios.
+- La cita se decide con la misma tabla que los demás campos. Las diferencias de guiones y espacios no cuentan.
+- Qué hacer si la aplicación no puede ampliar su marca.
+- Borrar y volver a marcar la misma frase crea una anotación nueva. Deshacer recupera la de antes.
+- La hora del borrado es siempre posterior a la `m` de lo borrado.
+- Lugar y orden de `borradas` en la cabecera.
+
+### Revisión 2
+
+- Se combina campo a campo con un recuerdo, en lugar de ganar la anotación entera. Evita perder notas.
+- El resultado queda igual en el archivo y en la aplicación.
+- Las anotaciones borradas se apuntan en `borradas`.
+- Orden en EPUB sin el libro abierto.
+- Misma cita con guiones o espacios distintos: se adopta el identificador del archivo.
+- Reglas para la cita, el ancla y la etiqueta; hora de modificación siempre posterior; opción de sustituir.
+- Tipos `epub` y `pdf` para otros formatos, etiqueta de EPUB y formas para pantallas sin color.

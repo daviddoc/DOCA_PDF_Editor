@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+### Nuevas funcionalidades
+- **Las notas van en los dos sentidos**: al abrir un PDF llegan las categorías, notas, repasos y subrayados que hayas escrito en otras apps, y lo que borres en una se borra en las demás (`docs/DOCNOTAS.md`, revisión 3).
+- **Botón «Traer notas»** en el panel de anotaciones: trae las del archivo que está junto al PDF o las del que elijas. En el navegador, si hace falta permiso para leer la carpeta, se avisa.
+
+### Correcciones
+- Las hojas y las miniaturas podían quedarse en blanco, por ejemplo al maximizar la ventana, y no volvían a pintarse.
+- «Exportar notas» no dejaba elegir la carpeta si el PDF no tenía anotaciones.
+- Cambiar en DOCPDF un subrayado que tenía una nota escrita en otra app borraba esa nota.
+- Subrayar por primera vez una frase que el archivo de notas ya tenía podía vaciar su nota.
+- Una copia antigua del PDF o del archivo de notas ya no deshace cambios más recientes.
+- La misma frase leída con guiones o espacios distintos ya no sale dos veces.
+- El orden de las notas en EPUB, para las apps que usan este código.
+
 ## [1.4.2] - 2027-01-01
 
 ### Nuevas funcionalidades
