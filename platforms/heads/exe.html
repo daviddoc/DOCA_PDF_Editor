@@ -3,20 +3,45 @@
   if (typeof NL_PORT === "undefined" || typeof Neutralino === "undefined") return;
   try { Neutralino.init(); } catch (e) {}
   delete window.showSaveFilePicker; delete window.showOpenFilePicker;
-  var lastDir = "";
+  var lastDir = "", SEP = typeof NL_OS !== "undefined" && NL_OS === "Windows" ? "\\" : "/";
+  var nombre = function (p) { return String(p).split(/[\\\/]/).pop(); };
+  /* Notas junto al PDF («documento.pdf.notas.md»): lo usa notas-app.js */
+  function destino(path) {
+    return { nombre: nombre(path),
+      leer: function () { return Neutralino.filesystem.getStats(path).then(function () { return Neutralino.filesystem.readFile(path); }, function (e) { if (e && e.code === "NE_FS_NOPATHE") return null; throw e; }); },
+      escribir: function (s) { return Neutralino.filesystem.writeFile(path, s); } };
+  }
+  window.NOTAS_IO = { nombre: nombre, junto: function (pdf) { return destino(pdf + ".notas.md"); },
+    elegir: function (n) { return Neutralino.os.showSaveDialog("Guardar las notas", { defaultPath: (lastDir ? lastDir + SEP : "") + n, filters: [{ name: "Markdown", extensions: ["md"] }] }).then(function (p) { return p ? destino(p) : null; }); } };
+  function abrir(path) {
+    return Neutralino.filesystem.readBinaryFile(path).then(function (buf) {
+      lastDir = path.replace(/[\\\/][^\\\/]*$/, "");
+      var f = new File([buf], nombre(path), { type: "application/pdf" }); f.__ruta = path;
+      return openFile(f);
+    });
+  }
+  /* «Abrir» con el diálogo del sistema: así se conoce la carpeta del PDF */
+  window.addEventListener("load", function () {
+    if (!window.FILES) return;
+    FILES.pick = function () {
+      return Neutralino.os.showOpenDialog("Abrir PDF", { multiSelections: true, filters: [{ name: "PDF", extensions: ["pdf", "PDF"] }] }).then(async function (ps) {
+        for (const p of ps || []) await abrir(p);
+      }).catch(function (e) { say("No se pudo abrir: " + (e && (e.message || e.code) || e), true); });
+    };
+  });
   var say = function (m, err) { try { if (typeof toast === "function") toast(m, !!err); else alert(m); } catch (e) {} };
   var orig = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
     var a = this;
     if (a.download && /^blob:/.test(a.href)) {
-      var name = a.download.replace(/[\\\/:*?"<>|]/g, "_"), ext = (name.split(".").pop() || "").toLowerCase();
+      var delDoc = !!window.__docGuardando, name = a.download.replace(/[\\\/:*?"<>|]/g, "_"), ext = (name.split(".").pop() || "").toLowerCase();
       fetch(a.href).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
-        var opts = { defaultPath: (lastDir ? lastDir + "\\" : "") + name };
+        var opts = { defaultPath: (lastDir ? lastDir + SEP : "") + name };
         if (ext && ext.length < 6) opts.filters = [{ name: ext.toUpperCase(), extensions: [ext] }, { name: "Todos", extensions: ["*"] }];
         return Neutralino.os.showSaveDialog("Guardar", opts).then(function (path) {
           if (!path) return;
           lastDir = path.replace(/[\\\/][^\\\/]*$/, "");
-          return Neutralino.filesystem.writeBinaryFile(path, buf).then(function () { say("Guardado: " + path); });
+          return Neutralino.filesystem.writeBinaryFile(path, buf).then(function () { say("Guardado: " + path); if (delDoc && window.NOTAS) NOTAS.guardado(path); });
         });
       }).catch(function (e) { say("No se pudo guardar: " + (e && (e.message || e.code) || e), true); });
       return;
@@ -31,12 +56,7 @@
       var inp = document.getElementById("fileInput");
       if (!document.body.classList.contains("engine-ready") || !inp) return;
       clearInterval(t);
-      Neutralino.filesystem.readBinaryFile(path).then(function (buf) {
-        lastDir = path.replace(/[\\\/][^\\\/]*$/, "");
-        var f = new File([buf], path.split(/[\\\/]/).pop(), { type: "application/pdf" });
-        var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
-        inp.dispatchEvent(new Event("change", { bubbles: true }));
-      }).catch(function (e) { say("No se pudo abrir: " + (e && (e.message || e.code) || e), true); });
+      abrir(path).catch(function (e) { say("No se pudo abrir: " + (e && (e.message || e.code) || e), true); });
     }, 200);
   }
   /* Linux: al arrancar, si el binario aún no está en el menú de aplicaciones, se registra solo (acceso directo + icono) */

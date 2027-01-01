@@ -20,10 +20,14 @@ HEAD = "<head>"
 i0 = src.index(HEAD) + len(HEAD)
 UPD_JS, UPD_CSS = rd(P("src", "docupdate.js")), rd(P("src", "docupdate.css"))
 j0 = src.rindex("</body>")
-src = src[:j0] + "<style>" + UPD_CSS + "</style><script>" + UPD_JS + "</script>" + src[j0:]
+NOTAS_JS = rd(P("src", "docnotas.js")) + rd(P("src", "notas-app.js"))  # formato común de anotaciones (docs/DOCNOTAS.md)
+src = src[:j0] + "<style>" + UPD_CSS + "</style><script>" + UPD_JS + "</script><script>" + NOTAS_JS + "</script>" + src[j0:]
 def inject(html, snippet):
     i = html.index(HEAD) + len(HEAD); return html[:i] + snippet + html[i:]
 OUT = P("dist"); shutil.rmtree(OUT, ignore_errors=True)
+
+# --- HTML suelto (un solo archivo, para abrir en el navegador)
+wr(os.path.join(OUT, "html", "DOCPDF.html"), inject(src, build_head("html")))
 
 # --- Windows / escritorio (Neutralino)
 wr(os.path.join(OUT, "exe", "resources", "index.html"), inject(src, build_head("exe") + rd(P("platforms", "heads", "exe.html"))))

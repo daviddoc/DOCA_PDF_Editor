@@ -4,6 +4,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+### Nuevas funcionalidades
+- **Notas en el formato común de las apps DOC** (`docs/DOCNOTAS.md`): «Exportar notas» crea `documento.pdf.notas.md`, en orden de lectura, con las secciones del PDF (de su índice o inferidas), las categorías y un identificador estable por anotación.
+- **Actualización automática**: al guardar el PDF se actualizan las notas que tiene al lado, en Windows, Linux y Chrome (con una carpeta elegida una vez). Se combina con lo que hayas escrito en otras apps y no se pisa.
+- **Notas que cuelgan de una anotación**: con la herramienta Nota sobre un subrayado, con «+ Nota» o desde el panel.
+- **Categorías nuevas**: Acción, Cita, Sin categoría y dos libres. Estado de repaso en cada anotación.
+- **Encabezados H1, H2 y H3** marcados a mano.
+
+### Cambios
+- Al subrayar, cada color muestra su nombre.
+- El tema (automático, claro u oscuro) se elige en el menú ⋯ y ya no ocupa sitio en la barra.
+- «Resumen de estudio» pasa a ser «Exportar notas». Los enlaces ya no usan la sintaxis de Obsidian.
+- **Windows y Linux**: «Abrir» usa el diálogo del sistema, para saber dónde está el PDF.
+
+### Correcciones
+- El botón de alejar el zoom mostraba una ✕ en lugar de un menos.
+- **Linux**: la carpeta propuesta al guardar usaba la barra de Windows.
+
 ## [1.3.3] - 2026-12-27
 
 ### Correcciones
