@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). L
 
 ## [Sin publicar]
 
+## [1.5.0] - 2027-01-01
+
 ### Nuevas funcionalidades
 - **Las notas van en los dos sentidos**: al abrir un PDF llegan las categorías, notas, repasos y subrayados que hayas escrito en otras apps, y lo que borres en una se borra en las demás (`docs/DOCNOTAS.md`, revisión 3).
 - **Botón «Traer notas»** en el panel de anotaciones: trae las del archivo que está junto al PDF o las del que elijas. En el navegador, si hace falta permiso para leer la carpeta, se avisa.
