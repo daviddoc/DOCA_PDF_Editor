@@ -30,14 +30,16 @@ OUT = P("dist"); shutil.rmtree(OUT, ignore_errors=True)
 wr(os.path.join(OUT, "html", "DOCPDF.html"), inject(src, build_head("html")))
 
 # --- Windows / escritorio (Neutralino)
-wr(os.path.join(OUT, "exe", "resources", "index.html"), inject(src, build_head("exe") + rd(P("platforms", "heads", "exe.html"))))
+CSP_OLD = "connect-src https://cdn.jsdelivr.net data: blob:"
+assert src.count(CSP_OLD) == 1, "no encuentro connect-src en la CSP"
+exe_src = src.replace(CSP_OLD, "connect-src 'self' https://cdn.jsdelivr.net data: blob:")  # el registro en Linux lee su propio icono
+wr(os.path.join(OUT, "exe", "resources", "index.html"), inject(exe_src, build_head("exe") + rd(P("platforms", "heads", "exe.html"))))
+shutil.copy(P("platforms", "desktop", "arranque.html"), os.path.join(OUT, "exe", "resources", "arranque.html"))  # carga los ajustes y abre index.html
 cfg = json.loads(rd(P("platforms", "desktop", "neutralino.config.json"))); cfg["version"] = VERSION
 wr(os.path.join(OUT, "exe", "neutralino.config.json"), json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
 shutil.copytree(P("platforms", "desktop", "resources", "icons"), os.path.join(OUT, "exe", "resources", "icons"))
 
 # --- Android (Capacitor)
-CSP_OLD = "connect-src https://cdn.jsdelivr.net data: blob:"
-assert src.count(CSP_OLD) == 1, "no encuentro connect-src en la CSP"
 apk_src = src.replace(CSP_OLD, "connect-src 'self' https://cdn.jsdelivr.net data: blob:")  # el APK lee los PDF recibidos desde su propio origen
 wr(os.path.join(OUT, "apk", "www", "index.html"), inject(apk_src, build_head("apk") + rd(P("platforms", "heads", "apk.html"))))
 

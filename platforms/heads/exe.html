@@ -3,6 +3,38 @@
   if (typeof NL_PORT === "undefined" || typeof Neutralino === "undefined") return;
   try { Neutralino.init(); } catch (e) {}
   delete window.showSaveFilePicker; delete window.showOpenFilePicker;
+  /* Ajustes portables: cada cambio de localStorage se guarda en «DOCPDF-ajustes.json» (lo carga arranque.html) */
+  var AJ = null; try { AJ = JSON.parse(sessionStorage.getItem("docpdf.ajustes") || "null"); } catch (e) {}
+  var NUNCA = /^(NL_|pdfe\.(device|pro|proPreview|signatures|currentRecent|reopen)$)/, DE_SISTEMA = /^docpdf\.updcheck$/;      // firmas: nunca en un archivo que puede perderse con el USB
+  var pend = {}, tAj = 0, colaAj = Promise.resolve();
+  function guardaAjustes() {
+    clearTimeout(tAj); tAj = 0;
+    var P = pend; pend = {};
+    if (!AJ || !Object.keys(P).length) return colaAj;
+    return (colaAj = colaAj.then(async function () {
+      async function pon(p) {                                             // se relee antes: puede haber otra ventana abierta
+        var o = null; try { o = JSON.parse(await Neutralino.filesystem.readFile(p)); } catch (e) {}
+        if (!o || typeof o !== "object") o = {};
+        o.app = "DOCPDF"; o.version = 1; o.carpeta = p === AJ.res ? AJ.dir : undefined; o.guardado = new Date().toISOString();
+        o.ajustes = o.ajustes || {}; o.sistemas = o.sistemas || {};
+        Object.keys(P).forEach(function (k) { var d = DE_SISTEMA.test(k) ? (o.sistemas[NL_OS] = o.sistemas[NL_OS] || {}) : o.ajustes; if (P[k] === null) delete d[k]; else d[k] = P[k]; });
+        await Neutralino.filesystem.writeFile(p, JSON.stringify(o, null, 2) + "\n");
+      }
+      try { await pon(AJ.usa); }
+      catch (e) {
+        if (!AJ.res || AJ.usa === AJ.res) { console.warn("ajustes", e); return; }
+        try { await Neutralino.filesystem.createDirectory(AJ.resDir); } catch (x) {}
+        for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!NUNCA.test(k) && !(k in P)) P[k] = localStorage.getItem(k); }      // la carpeta no se puede escribir: todo a la carpeta personal
+        try { await pon(AJ.res); AJ.usa = AJ.res; sessionStorage.setItem("docpdf.ajustes", JSON.stringify(AJ)); } catch (x) { console.warn("ajustes", x); }
+      }
+    }));
+  }
+  (function () {
+    var set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
+    function nota(st, k, v) { if (st !== window.localStorage || NUNCA.test(k)) return; pend[k] = v; if (!tAj) tAj = setTimeout(guardaAjustes, 250); }
+    Storage.prototype.setItem = function (k, v) { var igual = this.getItem(k) === String(v); set.call(this, k, v); if (!igual) nota(this, String(k), String(v)); };
+    Storage.prototype.removeItem = function (k) { var habia = this.getItem(k) !== null; del.call(this, k); if (habia) nota(this, String(k), null); };
+  })();
   var lastDir = "", SEP = typeof NL_OS !== "undefined" && NL_OS === "Windows" ? "\\" : "/";
   var nombre = function (p) { return String(p).split(/[\\\/]/).pop(); };
   /* Notas junto al PDF («documento.pdf.notas.md»): lo usa notas-app.js */
@@ -69,6 +101,8 @@
         var exe = (r.stdOut || "").trim(); if (exe.charAt(0) !== "/") return;
         var apps = home + "/.local/share/applications", icoDir = home + "/.local/share/icons/hicolor/256x256/apps";
         var desk = apps + "/docpdf.desktop", ico = icoDir + "/docpdf.png";
+        var usb = await Neutralino.os.execCommand("sh -c 'lsblk -snro TRAN,RM \"$(findmnt -nro SOURCE -T \"$0\")\"' \"" + exe.replace(/(["\\$`])/g, "\\$1") + "\"");
+        if (/usb|(^|\s)1(\s|$)/.test(usb.stdOut || "")) return;                             // en un USB no se dejan accesos directos en el equipo
         var ok = false;
         var base = exe.split("/").pop(); try { var cur = await Neutralino.filesystem.readFile(desk); await Neutralino.filesystem.getStats(ico); await Neutralino.filesystem.getStats(apps + "/" + base + ".desktop"); ok = cur.indexOf('Exec="' + exe + '"') >= 0; } catch (e) {}
         if (ok) return;
@@ -92,7 +126,8 @@
   Neutralino.events.on("ready", openArg);
   Neutralino.events.on("windowClose", function () {
     if (typeof S !== "undefined" && S.dirty && !confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")) return;
-    Neutralino.app.exit();
+    var sal = function () { Neutralino.app.exit(); };
+    setTimeout(sal, 1500); guardaAjustes().then(sal, sal);
   });
 })();
 </script>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>DOCPDF</title>
+<style>html{background:#eff0f1}@media (prefers-color-scheme:dark){html{background:#1b1e20}}</style>
+<script src="js/neutralino.js"></script>
+<script>
+/* Arranque de la versión de escritorio: los ajustes viven en «DOCPDF-ajustes.json», junto al ejecutable, para que la carpeta
+ * sea portable y la compartan Windows y Linux. El puerto cambia en cada arranque, así que localStorage empieza siempre vacío:
+ * aquí se rellena y después se abre la app (misma dirección). Guardar los cambios es cosa de heads/exe.html. */
+(function () {
+  "use strict";
+  var NOMBRE = "DOCPDF-ajustes.json", ido = false;
+  function sigue() { if (!ido) { ido = true; location.replace("index.html"); } }
+  setTimeout(sigue, 5000);                                             // pase lo que pase, la app se abre
+  function lee(p) {                                                     // null: no existe
+    return Neutralino.filesystem.getStats(p).then(function () { return Neutralino.filesystem.readFile(p); }, function (e) { if (e && e.code === "NE_FS_NOPATHE") return null; throw e; });
+  }
+  async function carga(p) {
+    var s = await lee(p);
+    if (s == null || !s.trim()) return null;
+    try { var o = JSON.parse(s.replace(/^\uFEFF/, "")); if (o && typeof o.ajustes === "object" && o.ajustes) return o; } catch (e) {}
+    await Neutralino.filesystem.writeFile(p + ".danado", s).catch(function () {});        // ilegible: se aparta y se empieza de nuevo
+    return null;
+  }
+  async function empieza() {
+    try {
+      var win = NL_OS === "Windows", dir = NL_PATH, r;
+      if (!win) { r = await Neutralino.os.execCommand("readlink -f /proc/" + NL_PID + "/exe"); var x = (r.stdOut || "").trim(); if (x.charAt(0) === "/") dir = x.replace(/\/[^\/]*$/, "") || "/"; }
+      if (!/^(\/|[a-z]:)/i.test(dir)) dir = NL_CWD;
+      var casa = "";
+      try { casa = await Neutralino.os.getEnv(win ? "APPDATA" : "HOME"); } catch (e) {}
+      var junto = dir.replace(/[\\\/]$/, "") + "/" + NOMBRE, resDir = casa ? casa + (win ? "/DOCPDF" : "/.config/docpdf") : "", res = resDir ? resDir + "/" + NOMBRE : "";
+      var o = null, usa = junto;
+      try { o = await carga(junto); } catch (e) {}
+      if (res) try { var b = await carga(res); if (b && b.carpeta === dir && (!o || String(b.guardado) > String(o.guardado))) { o = b; usa = res; } } catch (e) {}   // solo si esta carpeta no se podía escribir
+      var a = (o && o.ajustes) || {}, s = (o && o.sistemas && o.sistemas[NL_OS]) || {};
+      [a, s].forEach(function (t) { Object.keys(t).forEach(function (k) { if (typeof t[k] === "string") localStorage.setItem(k, t[k]); }); });
+      sessionStorage.setItem("docpdf.ajustes", JSON.stringify({ usa: usa, res: res, resDir: resDir, dir: dir }));
+    } catch (e) { console.warn("ajustes", e); }
+    sigue();
+  }
+  try { Neutralino.init(); Neutralino.events.on("ready", empieza); } catch (e) { sigue(); }
+})();
+</script></head><body></body></html>
